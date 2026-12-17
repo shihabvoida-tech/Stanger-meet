@@ -43,7 +43,7 @@ body {
 
 .app {
   width: 100%;
-  max-width: 720px;
+  max-width: 980px;
   height: 100vh;
   max-height: 920px;
   background: var(--surface);
@@ -110,6 +110,200 @@ body {
   display: none !important;
 }
 
+/* Main Workspace + Side Groups */
+.workspace {
+  flex: 1;
+  display: flex;
+  min-height: 0;
+  overflow: hidden;
+}
+
+.main-pane {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  border-right: 1px solid var(--border);
+}
+
+.groups-sidebar {
+  width: 300px;
+  display: flex;
+  flex-direction: column;
+  padding: 12px;
+  gap: 10px;
+  background: rgba(15, 23, 42, 0.25);
+  overflow-y: auto;
+}
+
+.sidebar-head {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+}
+
+.sidebar-head h3 {
+  font-size: 0.98rem;
+}
+
+.mini-count {
+  font-size: 0.75rem;
+  color: var(--muted);
+  background: var(--surface-2);
+  padding: 2px 8px;
+  border-radius: 999px;
+}
+
+.create-group-form {
+  display: flex;
+  gap: 6px;
+}
+
+.create-group-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--bg);
+  color: var(--text);
+  font-size: 0.85rem;
+  outline: none;
+}
+
+.group-notice {
+  font-size: 0.78rem;
+  color: var(--warn);
+  min-height: 14px;
+}
+
+.active-group-box {
+  border: 1px solid var(--primary);
+  border-radius: 10px;
+  padding: 10px;
+  background: var(--bg);
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.active-group-top {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 6px;
+}
+
+.active-group-top strong {
+  display: block;
+  font-size: 0.9rem;
+}
+
+.group-messages {
+  height: 175px;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  padding-right: 2px;
+}
+
+.g-msg {
+  padding: 6px 9px;
+  border-radius: 8px;
+  background: var(--surface);
+  font-size: 0.82rem;
+  line-height: 1.35;
+  word-wrap: break-word;
+}
+
+.g-msg.self {
+  background: var(--self-msg);
+  color: #fff;
+}
+
+.g-msg-author {
+  font-size: 0.72rem;
+  font-weight: 700;
+  opacity: 0.85;
+  margin-bottom: 2px;
+}
+
+.g-msg.system {
+  background: transparent;
+  color: var(--muted);
+  text-align: center;
+  font-size: 0.75rem;
+  padding: 2px;
+}
+
+.group-input-row {
+  display: flex;
+  gap: 6px;
+}
+
+.group-input-row input {
+  flex: 1;
+  min-width: 0;
+  padding: 7px 9px;
+  border-radius: 8px;
+  border: 1px solid var(--border);
+  background: var(--surface);
+  color: var(--text);
+  font-size: 0.82rem;
+  outline: none;
+}
+
+.groups-list-wrap {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  flex: 1;
+}
+
+.sidebar-subhead {
+  font-size: 0.8rem;
+  color: var(--muted);
+  font-weight: 600;
+}
+
+.groups-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+}
+
+.group-card {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 8px;
+  padding: 8px 10px;
+  border-radius: 8px;
+  background: var(--bg);
+  border: 1px solid var(--border);
+}
+
+.group-meta {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+}
+
+.group-title {
+  font-size: 0.86rem;
+  font-weight: 600;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.group-sub {
+  font-size: 0.74rem;
+  color: var(--muted);
+}
+
 /* Friends Panel */
 .friends-panel {
   position: absolute;
@@ -147,9 +341,9 @@ body {
 }
 
 .hint {
-  font-size: 0.85rem;
+  font-size: 0.78rem;
   color: var(--muted);
-  line-height: 1.4;
+  line-height: 1.35;
 }
 
 .auth-box,
@@ -386,7 +580,7 @@ body {
 
 .btn.small {
   padding: 6px 10px;
-  font-size: 0.8rem;
+  font-size: 0.78rem;
   border-radius: 8px;
 }
 
@@ -431,6 +625,30 @@ body {
   background: transparent;
   border: 1px solid var(--warn);
   color: var(--warn);
+}
+
+@media (max-width: 780px) {
+  .app {
+    max-height: none;
+    height: auto;
+    min-height: 100vh;
+  }
+
+  .workspace {
+    flex-direction: column;
+    overflow: visible;
+  }
+
+  .main-pane {
+    min-height: 62vh;
+    border-right: none;
+    border-bottom: 1px solid var(--border);
+  }
+
+  .groups-sidebar {
+    width: 100%;
+    overflow: visible;
+  }
 }
 
 .dev-watermark {
