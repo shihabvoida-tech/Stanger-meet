@@ -26,7 +26,7 @@ function loadDb() {
     if (fs.existsSync(DB_FILE)) {
       const raw = JSON.parse(fs.readFileSync(DB_FILE, 'utf8'));
       return {
-        users: raw.users || {}, // lowerNickname -> { nickname, pinHash, friends: [lowerNickname], requests: [lowerNickname] }
+        users: raw.users || {},
         ...raw
       };
     }
@@ -59,13 +59,22 @@ function cleanPin(raw) {
   return String(raw || '').trim().replace(/[^0-9]/g, '').slice(0, 8);
 }
 
-// Runtime socket state
-let waitingUsers = []; // array of socket.id
-const activePairs = new Map(); // socket.id -> partnerSocketId
-const blockedPairs = new Set(); // "key1:key2"
+function cleanGroupName(raw) {
+  return String(raw || '').trim().replace(/\s+/g, ' ').slice(0, 28);
+}
+
+// Runtime socket state for 1-on-1 chat
+let waitingUsers = [];
+const activePairs = new Map();
+const blockedPairs = new Set();
 const reportedLogs = [];
-const socketToUser = new Map(); // socket.id -> lowerNickname
-const userToSockets = new Map(); // lowerNickname -> Set(socket.id)
+const socketToUser = new Map();
+const userToSockets = new Map();
+
+// Runtime state for joinable side groups
+// groupId -> { id, name, createdBy, members: Set(socketId), messages: [] }
+const groups = new Map();
+const socketToGroup = new Map();
 
 const BAD_PATTERNS = [
   /https?:\/\/\S+/gi,
@@ -83,6 +92,14 @@ function sanitizeMessage(text) {
 
 function getUserKey(socketId) {
   return socketToUser.get(socketId) || `anon:${socketId}`;
+}
+
+function getDisplayName(socketId) {
+  const nickKey = socketToUser.get(socketId);
+  if (nickKey && db.users[nickKey]) {
+    return db.users[nickKey].nickname;
+  }
+  return `Stranger-${socketId.slice(0, 4)}`;
 }
 
 function pairKey(a, b) {
@@ -104,6 +121,45 @@ function leaveCurrentChat(socketId, notifyPartner = true) {
       });
     }
   }
+}
+
+function getGroupsSummary() {
+  return Array.from(groups.values())
+    .filter((g) => g.members.size > 0)
+    .map((g) => ({
+      id: g.id,
+      name: g.name,
+      createdBy: g.createdBy,
+      memberCount: g.members.size
+    }));
+}
+
+function broadcastGroupsList() {
+  io.emit('groups-list', getGroupsSummary());
+}
+
+function leaveCurrentGroup(socketId) {
+  const currentGroupId = socketToGroup.get(socketId);
+  if (!currentGroupId) return;
+
+  socketToGroup.delete(socketId);
+  const group = groups.get(currentGroupId);
+  if (!group) return;
+
+  const displayName = getDisplayName(socketId);
+  group.members.delete(socketId);
+  socket.leave?.(currentGroupId);
+
+  if (group.members.size === 0) {
+    groups.delete(currentGroupId);
+  } else {
+    io.to(currentGroupId).emit('group-system', {
+      groupId: group.id,
+      text: `${displayName} left the group.`
+    });
+  }
+
+  broadcastGroupsList();
 }
 
 function broadcastOnlineCount() {
@@ -193,8 +249,110 @@ function findMatch(socket) {
 
 io.on('connection', (socket) => {
   broadcastOnlineCount();
+  socket.emit('groups-list', getGroupsSummary());
 
-  // Register or Login with Nickname + PIN
+  // Group events
+  socket.on('create-group', (rawName) => {
+    const name = cleanGroupName(rawName);
+    if (name.length < 2) {
+      return socket.emit('group-error', { message: 'Group name must be at least 2 characters.' });
+    }
+
+    leaveCurrentGroup(socket.id);
+
+    const id = `grp_${crypto.randomBytes(3).toString('hex')}`;
+    const creator = getDisplayName(socket.id);
+    const group = {
+      id,
+      name,
+      createdBy: creator,
+      members: new Set([socket.id]),
+      messages: []
+    };
+
+    groups.set(id, group);
+    socketToGroup.set(socket.id, id);
+    socket.join(id);
+
+    socket.emit('group-joined', {
+      groupId: group.id,
+      name: group.name,
+      memberCount: group.members.size,
+      messages: group.messages
+    });
+
+    io.to(id).emit('group-system', {
+      groupId: group.id,
+      text: `${creator} created and joined "${group.name}".`
+    });
+
+    broadcastGroupsList();
+  });
+
+  socket.on('join-group', (groupId) => {
+    const group = groups.get(String(groupId || ''));
+    if (!group) {
+      return socket.emit('group-error', { message: 'This group is no longer active.' });
+    }
+
+    leaveCurrentGroup(socket.id);
+
+    group.members.add(socket.id);
+    socketToGroup.set(socket.id, group.id);
+    socket.join(group.id);
+
+    const joiner = getDisplayName(socket.id);
+    socket.emit('group-joined', {
+      groupId: group.id,
+      name: group.name,
+      memberCount: group.members.size,
+      messages: group.messages
+    });
+
+    io.to(group.id).emit('group-system', {
+      groupId: group.id,
+      text: `${joiner} joined the group.`
+    });
+
+    broadcastGroupsList();
+  });
+
+  socket.on('leave-group', () => {
+    const currentGroupId = socketToGroup.get(socket.id);
+    if (!currentGroupId) return;
+    leaveCurrentGroup(socket.id);
+    socket.emit('group-left');
+  });
+
+  socket.on('send-group-message', (rawText) => {
+    const currentGroupId = socketToGroup.get(socket.id);
+    if (!currentGroupId) return;
+    const group = groups.get(currentGroupId);
+    if (!group) return;
+
+    const text = sanitizeMessage(rawText);
+    if (!text) return;
+
+    const msg = {
+      id: crypto.randomBytes(4).toString('hex'),
+      sender: getDisplayName(socket.id),
+      senderSocketId: socket.id,
+      text,
+      timestamp: Date.now()
+    };
+
+    group.messages.push(msg);
+    if (group.messages.length > 80) {
+      group.messages.shift();
+    }
+
+    io.to(group.id).emit('group-message', {
+      groupId: group.id,
+      message: msg
+    });
+  });
+
+  // Nickname + PIN Auth
   socket.on('auth-pin', ({ mode, nickname, pin }) => {
     const cleanNick = cleanNickname(nickname);
     const cleanPinVal = cleanPin(pin);
@@ -234,7 +392,6 @@ io.on('connection', (socket) => {
       return socket.emit('auth-error', { message: 'Invalid auth mode.' });
     }
 
-    // Bind socket to logged-in user
     const prevKey = socketToUser.get(socket.id);
     if (prevKey && userToSockets.get(prevKey)) {
       userToSockets.get(prevKey).delete(socket.id);
@@ -269,7 +426,6 @@ io.on('connection', (socket) => {
     socket.emit('logged-out');
   });
 
-  // Send friend request to current chat partner
   socket.on('send-friend-request', () => {
     const myKey = socketToUser.get(socket.id);
     if (!myKey) {
@@ -306,7 +462,6 @@ io.on('connection', (socket) => {
     emitProfileUpdate(partnerKey);
   });
 
-  // Accept or Decline friend request
   socket.on('respond-friend-request', ({ requesterNickname, accept }) => {
     const myKey = socketToUser.get(socket.id);
     if (!myKey) return;
@@ -331,7 +486,6 @@ io.on('connection', (socket) => {
     }
   });
 
-  // Direct chat with an online friend
   socket.on('chat-with-friend', (friendNickname) => {
     const myKey = socketToUser.get(socket.id);
     if (!myKey) return;
@@ -423,6 +577,7 @@ io.on('connection', (socket) => {
   socket.on('disconnect', () => {
     removeFromQueue(socket.id);
     leaveCurrentChat(socket.id, true);
+    leaveCurrentGroup(socket.id);
 
     const prevKey = socketToUser.get(socket.id);
     if (prevKey) {
