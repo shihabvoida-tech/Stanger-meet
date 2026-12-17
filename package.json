@@ -1,0 +1,17 @@
+{
+  "name": "stranger-meet",
+  "version": "1.1.0",
+  "description": "Stranger Meet — Anonymous 1-on-1 chat with optional Nickname + PIN friend system",
+  "main": "server.js",
+  "scripts": {
+    "start": "node server.js",
+    "dev": "node server.js"
+  },
+  "dependencies": {
+    "express": "^4.19.2",
+    "socket.io": "^4.7.5"
+  },
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

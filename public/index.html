@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Stranger Meet — Anonymous 1-on-1 Chat</title>
+  <link rel="stylesheet" href="style.css" />
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="brand">
+        <span class="dot"></span>
+        <h1>Stranger Meet</h1>
+      </div>
+      <div class="header-right">
+        <span id="onlineCount" class="online-badge">0 online</span>
+        <button id="friendsToggleBtn" class="btn small secondary">Friends</button>
+        <button id="themeToggle" class="icon-btn" title="Toggle theme">🌙</button>
+      </div>
+    </header>
+
+    <!-- Friends & Nickname + PIN Drawer/Modal -->
+    <section id="friendsPanel" class="friends-panel hidden">
+      <div class="friends-card">
+        <div class="panel-top">
+          <h3>Nickname + PIN & Friends</h3>
+          <button id="closeFriendsBtn" class="icon-btn" title="Close">✕</button>
+        </div>
+
+        <div id="authBox" class="auth-box">
+          <p class="hint">Set a Nickname + PIN to save friends and chat when both are online.</p>
+          <div class="auth-inputs">
+            <input id="nickInput" type="text" placeholder="Nickname (e.g. rahim_21)" maxlength="20" />
+            <input id="pinInput" type="password" inputmode="numeric" placeholder="4-8 digit PIN" maxlength="8" />
+          </div>
+          <div class="auth-actions">
+            <button id="registerBtn" class="btn primary small">Create Profile</button>
+            <button id="loginBtn" class="btn secondary small">Login</button>
+          </div>
+          <div id="authMessage" class="notice-text"></div>
+        </div>
+
+        <div id="loggedInBox" class="logged-in-box hidden">
+          <div class="user-bar">
+            <span>Signed in as <strong id="currentUserBadge"></strong></span>
+            <button id="logoutBtn" class="btn danger-outline small">Logout</button>
+          </div>
+
+          <div class="friend-section">
+            <h4>Friend Requests</h4>
+            <ul id="requestsList" class="item-list"></ul>
+          </div>
+
+          <div class="friend-section">
+            <h4>Friends</h4>
+            <ul id="friendsList" class="item-list"></ul>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- Welcome Screen -->
+    <main id="welcomeScreen" class="welcome">
+      <div class="welcome-card">
+        <h2>Meet a random stranger</h2>
+        <p>Start anonymously right away, or set a Nickname + PIN in <strong>Friends</strong> to add people you meet.</p>
+        <label class="terms-check">
+          <input type="checkbox" id="agreeTerms" />
+          <span>I confirm I am 18+ and agree to be respectful (no spam, harassment, or illegal content).</span>
+        </label>
+        <button id="startBtn" class="btn primary large" disabled>Start Chatting</button>
+      </div>
+    </main>
+
+    <!-- Chat Screen -->
+    <main id="chatScreen" class="chat hidden">
+      <div id="statusBar" class="status-bar">Idle</div>
+      <div id="friendBanner" class="friend-banner hidden"></div>
+      <div id="messages" class="messages"></div>
+      <div id="typingIndicator" class="typing hidden">Stranger is typing...</div>
+
+      <form id="chatForm" class="input-area">
+        <input
+          id="msgInput"
+          type="text"
+          placeholder="Type a message..."
+          autocomplete="off"
+          maxlength="1000"
+          disabled
+        />
+        <button id="sendBtn" type="submit" class="btn primary" disabled>Send</button>
+      </form>
+
+      <div class="actions">
+        <button id="nextBtn" class="btn secondary">Next Stranger</button>
+        <button id="addFriendBtn" class="btn primary-outline" disabled>Add Friend</button>
+        <button id="stopBtn" class="btn danger-outline">End Chat</button>
+        <button id="reportBtn" class="btn warn-outline" disabled>Report</button>
+      </div>
+    </main>
+  </div>
+
+  <script src="/socket.io/socket.io.js"></script>
+  <script src="app.js"></script>
+</body>
+</html>
