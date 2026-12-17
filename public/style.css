@@ -435,12 +435,12 @@ body {
 
 .dev-watermark {
   position: absolute;
-  right: 10px;
-  bottom: 6px;
-  font-size: 0.65rem;
+  right: 8px;
+  bottom: 3px;
+  font-size: 0.54rem;
   letter-spacing: 0.08em;
   color: var(--text);
-  opacity: 0.24;
+  opacity: 0.12;
   pointer-events: none;
   user-select: none;
   z-index: 5;
