@@ -34,10 +34,27 @@ const addFriendBtn = document.getElementById('addFriendBtn');
 const stopBtn = document.getElementById('stopBtn');
 const reportBtn = document.getElementById('reportBtn');
 
+// Groups DOM
+const groupCountBadge = document.getElementById('groupCountBadge');
+const createGroupForm = document.getElementById('createGroupForm');
+const groupNameInput = document.getElementById('groupNameInput');
+const groupNotice = document.getElementById('groupNotice');
+const groupsListEl = document.getElementById('groupsList');
+const activeGroupBox = document.getElementById('activeGroupBox');
+const activeGroupTitle = document.getElementById('activeGroupTitle');
+const activeGroupMembers = document.getElementById('activeGroupMembers');
+const leaveGroupBtn = document.getElementById('leaveGroupBtn');
+const groupMessagesEl = document.getElementById('groupMessages');
+const groupChatForm = document.getElementById('groupChatForm');
+const groupMsgInput = document.getElementById('groupMsgInput');
+
 let isConnectedToPartner = false;
 let currentUserNickname = null;
+let currentGroupId = null;
+let latestGroups = [];
 let typingTimeout = null;
 let bannerTimeout = null;
+let groupNoticeTimeout = null;
 
 function showFriendBanner(text) {
   friendBanner.textContent = text;
@@ -46,6 +63,14 @@ function showFriendBanner(text) {
   bannerTimeout = setTimeout(() => {
     friendBanner.classList.add('hidden');
   }, 4000);
+}
+
+function showGroupNotice(text) {
+  groupNotice.textContent = text;
+  clearTimeout(groupNoticeTimeout);
+  groupNoticeTimeout = setTimeout(() => {
+    groupNotice.textContent = '';
+  }, 3500);
 }
 
 // Theme toggle
@@ -165,6 +190,103 @@ msgInput.addEventListener('input', () => {
   }, 1000);
 });
 
+// Group actions
+createGroupForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  const name = groupNameInput.value.trim();
+  if (!name) return;
+  socket.emit('create-group', name);
+  groupNameInput.value = '';
+});
+
+leaveGroupBtn.addEventListener('click', () => {
+  socket.emit('leave-group');
+});
+
+groupChatForm.addEventListener('submit', (e) => {
+  e.preventDefault();
+  if (!currentGroupId) return;
+  const text = groupMsgInput.value.trim();
+  if (!text) return;
+  socket.emit('send-group-message', text);
+  groupMsgInput.value = '';
+});
+
+function appendGroupMessage(msg) {
+  const div = document.createElement('div');
+  const isSelf = msg.senderSocketId === socket.id;
+  div.className = `g-msg ${isSelf ? 'self' : ''}`;
+
+  const author = document.createElement('div');
+  author.className = 'g-msg-author';
+  author.textContent = isSelf ? 'You' : msg.sender;
+
+  const body = document.createElement('div');
+  body.textContent = msg.text;
+
+  div.appendChild(author);
+  div.appendChild(body);
+  groupMessagesEl.appendChild(div);
+  groupMessagesEl.scrollTop = groupMessagesEl.scrollHeight;
+}
+
+function appendGroupSystem(text) {
+  const div = document.createElement('div');
+  div.className = 'g-msg system';
+  div.textContent = text;
+  groupMessagesEl.appendChild(div);
+  groupMessagesEl.scrollTop = groupMessagesEl.scrollHeight;
+}
+
+function renderGroupsList(list) {
+  latestGroups = list || [];
+  groupCountBadge.textContent = `${latestGroups.length} active`;
+  groupsListEl.innerHTML = '';
+
+  const currentMeta = latestGroups.find((g) => g.id === currentGroupId);
+  if (currentMeta) {
+    activeGroupMembers.textContent = `${currentMeta.memberCount} online`;
+  }
+
+  if (latestGroups.length === 0) {
+    groupsListEl.innerHTML = '<li class="group-card"><span class="hint">No active groups yet. Create one above!</span></li>';
+    return;
+  }
+
+  latestGroups.forEach((grp) => {
+    const li = document.createElement('li');
+    li.className = 'group-card';
+
+    const meta = document.createElement('div');
+    meta.className = 'group-meta';
+
+    const title = document.createElement('span');
+    title.className = 'group-title';
+    title.textContent = grp.name;
+
+    const sub = document.createElement('span');
+    sub.className = 'group-sub';
+    sub.textContent = `${grp.memberCount} in group • by ${grp.createdBy}`;
+
+    meta.appendChild(title);
+    meta.appendChild(sub);
+
+    const joinBtn = document.createElement('button');
+    joinBtn.type = 'button';
+    const isJoined = grp.id === currentGroupId;
+    joinBtn.className = `btn small ${isJoined ? 'secondary' : 'primary'}`;
+    joinBtn.textContent = isJoined ? 'Joined' : 'Join';
+    joinBtn.disabled = isJoined;
+    joinBtn.addEventListener('click', () => {
+      socket.emit('join-group', grp.id);
+    });
+
+    li.appendChild(meta);
+    li.appendChild(joinBtn);
+    groupsListEl.appendChild(li);
+  });
+}
+
 function renderFriendsData(data) {
   currentUserNickname = data.nickname;
   currentUserBadge.textContent = data.nickname;
@@ -245,6 +367,42 @@ function renderFriendsData(data) {
 // Socket listeners
 socket.on('online-count', (count) => {
   onlineCount.textContent = `${count} online`;
+});
+
+socket.on('groups-list', (list) => {
+  renderGroupsList(list);
+});
+
+socket.on('group-error', (data) => {
+  showGroupNotice(data.message);
+});
+
+socket.on('group-joined', (data) => {
+  currentGroupId = data.groupId;
+  activeGroupBox.classList.remove('hidden');
+  activeGroupTitle.textContent = data.name;
+  activeGroupMembers.textContent = `${data.memberCount} online`;
+  groupMessagesEl.innerHTML = '';
+  (data.messages || []).forEach(appendGroupMessage);
+  renderGroupsList(latestGroups);
+  groupMsgInput.focus();
+});
+
+socket.on('group-left', () => {
+  currentGroupId = null;
+  activeGroupBox.classList.add('hidden');
+  groupMessagesEl.innerHTML = '';
+  renderGroupsList(latestGroups);
+});
+
+socket.on('group-message', ({ groupId, message }) => {
+  if (groupId !== currentGroupId) return;
+  appendGroupMessage(message);
+});
+
+socket.on('group-system', ({ groupId, text }) => {
+  if (groupId !== currentGroupId) return;
+  appendGroupSystem(text);
 });
 
 socket.on('auth-error', (data) => {
