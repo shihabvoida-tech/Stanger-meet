@@ -3,7 +3,7 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Stranger Meet — Anonymous 1-on-1 Chat</title>
+  <title>Stranger Meet — Anonymous 1-on-1 Chat & Groups</title>
   <link rel="stylesheet" href="style.css" />
 </head>
 <body>
@@ -31,7 +31,7 @@
         <div id="authBox" class="auth-box">
           <p class="hint">Set a Nickname + PIN to save friends and chat when both are online.</p>
           <div class="auth-inputs">
-            <input id="nickInput" type="text" placeholder="Nickname (e.g. shihab_420)" maxlength="20" />
+            <input id="nickInput" type="text" placeholder="Nickname (e.g. shihsb_420)" maxlength="20" />
             <input id="pinInput" type="password" inputmode="numeric" placeholder="4-8 digit PIN" maxlength="8" />
           </div>
           <div class="auth-actions">
@@ -60,45 +60,100 @@
       </div>
     </section>
 
-    <!-- Welcome Screen -->
-    <main id="welcomeScreen" class="welcome">
-      <div class="welcome-card">
-        <h2>Meet a random stranger</h2>
-        <p>Start anonymously right away, or set a Nickname + PIN in <strong>Friends</strong> to add people you meet.</p>
-        <label class="terms-check">
-          <input type="checkbox" id="agreeTerms" />
-          <span>I confirm I am 18+ and agree to be respectful (no spam, harassment, or illegal content).</span>
-        </label>
-        <button id="startBtn" class="btn primary large" disabled>Start Chatting</button>
+    <div class="workspace">
+      <!-- Left / Main Area: 1-on-1 Stranger Chat -->
+      <div class="main-pane">
+        <!-- Welcome Screen -->
+        <main id="welcomeScreen" class="welcome">
+          <div class="welcome-card">
+            <h2>Meet a random stranger</h2>
+            <p>Start 1-on-1 chat right away, or join any active group from the side panel whenever you want.</p>
+            <label class="terms-check">
+              <input type="checkbox" id="agreeTerms" />
+              <span>I confirm I am 18+ and agree to be respectful (no spam, harassment, or illegal content).</span>
+            </label>
+            <button id="startBtn" class="btn primary large" disabled>Start Chatting</button>
+          </div>
+        </main>
+
+        <!-- 1-on-1 Chat Screen -->
+        <main id="chatScreen" class="chat hidden">
+          <div id="statusBar" class="status-bar">Idle</div>
+          <div id="friendBanner" class="friend-banner hidden"></div>
+          <div id="messages" class="messages"></div>
+          <div id="typingIndicator" class="typing hidden">Stranger is typing...</div>
+
+          <form id="chatForm" class="input-area">
+            <input
+              id="msgInput"
+              type="text"
+              placeholder="Type a message..."
+              autocomplete="off"
+              maxlength="1000"
+              disabled
+            />
+            <button id="sendBtn" type="submit" class="btn primary" disabled>Send</button>
+          </form>
+
+          <div class="actions">
+            <button id="nextBtn" class="btn secondary">Next Stranger</button>
+            <button id="addFriendBtn" class="btn primary-outline" disabled>Add Friend</button>
+            <button id="stopBtn" class="btn danger-outline">End Chat</button>
+            <button id="reportBtn" class="btn warn-outline" disabled>Report</button>
+          </div>
+        </main>
       </div>
-    </main>
 
-    <!-- Chat Screen -->
-    <main id="chatScreen" class="chat hidden">
-      <div id="statusBar" class="status-bar">Idle</div>
-      <div id="friendBanner" class="friend-banner hidden"></div>
-      <div id="messages" class="messages"></div>
-      <div id="typingIndicator" class="typing hidden">Stranger is typing...</div>
+      <!-- Side Panel: Create & Join Active Groups -->
+      <aside class="groups-sidebar" aria-label="Groups sidebar">
+        <div class="sidebar-head">
+          <h3>Groups</h3>
+          <span id="groupCountBadge" class="mini-count">0 active</span>
+        </div>
 
-      <form id="chatForm" class="input-area">
-        <input
-          id="msgInput"
-          type="text"
-          placeholder="Type a message..."
-          autocomplete="off"
-          maxlength="1000"
-          disabled
-        />
-        <button id="sendBtn" type="submit" class="btn primary" disabled>Send</button>
-      </form>
+        <form id="createGroupForm" class="create-group-form">
+          <input
+            id="groupNameInput"
+            type="text"
+            placeholder="New group name..."
+            maxlength="28"
+            autocomplete="off"
+          />
+          <button id="createGroupBtn" type="submit" class="btn primary small">Create</button>
+        </form>
+        <div id="groupNotice" class="group-notice"></div>
 
-      <div class="actions">
-        <button id="nextBtn" class="btn secondary">Next Stranger</button>
-        <button id="addFriendBtn" class="btn primary-outline" disabled>Add Friend</button>
-        <button id="stopBtn" class="btn danger-outline">End Chat</button>
-        <button id="reportBtn" class="btn warn-outline" disabled>Report</button>
-      </div>
-    </main>
+        <!-- Active Group Chat Box (shown when inside a group) -->
+        <div id="activeGroupBox" class="active-group-box hidden">
+          <div class="active-group-top">
+            <div>
+              <strong id="activeGroupTitle">Group</strong>
+              <span id="activeGroupMembers" class="hint"></span>
+            </div>
+            <button id="leaveGroupBtn" type="button" class="btn danger-outline small">Leave</button>
+          </div>
+
+          <div id="groupMessages" class="group-messages"></div>
+
+          <form id="groupChatForm" class="group-input-row">
+            <input
+              id="groupMsgInput"
+              type="text"
+              placeholder="Message group..."
+              maxlength="1000"
+              autocomplete="off"
+            />
+            <button type="submit" class="btn primary small">Send</button>
+          </form>
+        </div>
+
+        <!-- Available Groups List -->
+        <div class="groups-list-wrap">
+          <div class="sidebar-subhead">Joinable Groups</div>
+          <ul id="groupsList" class="groups-list"></ul>
+        </div>
+      </aside>
+    </div>
 
     <div class="dev-watermark" aria-label="Developer watermark">stranger S</div>
   </div>
